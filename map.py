@@ -77,6 +77,18 @@ def clean_value(value_str):
         return value_str
     return value_str.replace(",", "").replace("%", "").replace("％", "").strip()
 
+def format_number(value):
+    """Format a numeric string with comma thousands separators for CSV output."""
+    if value == 'N/A':
+        return value
+    try:
+        return f"{int(value):,}"
+    except (ValueError, TypeError):
+        try:
+            return f"{float(value):,}"
+        except (ValueError, TypeError):
+            return value
+
 def find_value_multiple_patterns(patterns, text, flags=re.MULTILINE):
     """使用多個正規表示式模式尋找值，返回第一個匹配的結果。"""
     if isinstance(patterns, str):
@@ -482,7 +494,7 @@ def main():
             print(f"  - 正在解析：{file_group['national_pension']['filename']}")
             all_data.update(parse_national_pension_fund(file_group['national_pension']['text']))
 
-            final_row = [report_date] + [all_data.get(code, 'N/A') for code in MEASURE_CODES_HEADER]
+            final_row = [report_date] + [format_number(all_data.get(code, 'N/A')) for code in MEASURE_CODES_HEADER]
             writer.writerow(final_row)
             
             # **NEW**: Report extraction statistics

@@ -90,14 +90,14 @@ class BLFReportDownloader:
         Setup undetected Chrome driver with universal Chrome version compatibility
         """
         # Try multiple initialization methods for maximum compatibility
-        # Your Chrome version is 139.0.7258.155, so target compatible ChromeDriver versions
+        # Chrome 145 is the current version - try latest first, then fall back
         initialization_methods = [
-            {"name": "Chrome 139 (exact match)", "params": {"version_main": 139}},
+            {"name": "Chrome 145 (exact match)", "params": {"version_main": 145}},
+            {"name": "Chrome 144", "params": {"version_main": 144}},
+            {"name": "Chrome 143", "params": {"version_main": 143}},
+            {"name": "Chrome 142", "params": {"version_main": 142}},
             {"name": "Auto-detect version", "params": {}},
             {"name": "No version specified", "params": {"version_main": None}},
-            {"name": "Version 138", "params": {"version_main": 138}},
-            {"name": "Version 137", "params": {"version_main": 137}},
-            {"name": "Version 136", "params": {"version_main": 136}},
         ]
         
         for method in initialization_methods:
@@ -152,16 +152,24 @@ class BLFReportDownloader:
             return True
         except Exception as e:
             print(f"✗ All initialization methods failed. Final error: {e}")
+            import subprocess, re as _re
+            try:
+                result = subprocess.run(
+                    ['reg', 'query', r'HKEY_CURRENT_USER\Software\Google\Chrome\BLBeacon', '/v', 'version'],
+                    capture_output=True, text=True
+                )
+                m = _re.search(r'(\d+\.\d+\.\d+\.\d+)', result.stdout)
+                detected = m.group(1) if m else "unknown"
+            except Exception:
+                detected = "unknown"
             print("\n🔧 TROUBLESHOOTING:")
-            print("Your Chrome version: 139.0.7258.155")
+            print(f"Your Chrome version: {detected}")
             print("1. Close ALL Chrome browser windows and processes")
             print("2. Run: taskkill /f /im chrome.exe")
-            print("3. Run: taskkill /f /im chromedriver.exe") 
-            print("4. Delete ChromeDriver cache:")
-            print("   - Windows: %USERPROFILE%\\.wdm")
-            print("   - Or: C:\\Users\\{username}\\.wdm")
-            print("5. Update Chrome to version 140+ OR use regular Selenium WebDriver")
-            print("6. Try: pip install --upgrade undetected-chromedriver")
+            print("3. Run: taskkill /f /im chromedriver.exe")
+            print("4. Delete ChromeDriver cache (stale driver mismatch):")
+            print("   - Run: rmdir /s /q \"%USERPROFILE%\\.wdm\"")
+            print("5. Try: pip install --upgrade undetected-chromedriver")
             return False
     
     def close_driver(self):
